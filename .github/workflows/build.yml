@@ -1,0 +1,55 @@
+name: Build APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install Android SDK 34
+        run: |
+          SDK=$(find $ANDROID_HOME -name sdkmanager | head -n 1)
+          yes | "$SDK" --licenses > /dev/null || true
+          "$SDK" "platforms;android-34" "build-tools;34.0.0" > /dev/null
+
+      - name: Prepare project
+        run: |
+          mkdir -p app/src/main/java/com/mouth/app2 app/src/main/assets app/src/main/res/drawable
+          cp app_build.gradle app/build.gradle
+          cp AndroidManifest.xml app/src/main/AndroidManifest.xml
+          cp MainActivity.java OverlayService.java app/src/main/java/com/mouth/app2/
+          cp index.html app/src/main/assets/index.html
+          for i in 1 2 3 4; do
+            for e in jpg jpeg png webp JPG JPEG PNG WEBP; do
+              if [ -f "$i.$e" ]; then cp "$i.$e" "app/src/main/assets/$i.${e,,}"; break; fi
+            done
+          done
+          if [ -f "1.jpg" ]; then cp 1.jpg app/src/main/res/drawable/ic_launcher.jpg
+          elif [ -f "1.png" ]; then cp 1.png app/src/main/res/drawable/ic_launcher.png
+          else echo "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==" | base64 -d > app/src/main/res/drawable/ic_launcher.png; fi
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: 8.4
+
+      - name: Build APK
+        run: gradle :app:assembleDebug --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: mouth-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
