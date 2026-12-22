@@ -2,7 +2,7 @@ name: Build APK
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, master, главный ]
   workflow_dispatch:
 
 jobs:
@@ -25,6 +25,12 @@ jobs:
 
       - name: Prepare project
         run: |
+          [ -f "App_build.gradle" ] && mv "App_build.gradle" "app_build.gradle" || true
+          [ -f "Build.gradle" ] && mv "Build.gradle" "build.gradle" || true
+          [ -f "Index.html" ] && mv "Index.html" "index.html" || true
+          [ -f "Settings.gradle" ] && mv "Settings.gradle" "settings.gradle" || true
+          [ -f "Gradle.properties" ] && mv "Gradle.properties" "gradle.properties" || true
+
           mkdir -p app/src/main/java/com/mouth/app2 app/src/main/assets app/src/main/res/drawable
           cp app_build.gradle app/build.gradle
           cp AndroidManifest.xml app/src/main/AndroidManifest.xml
