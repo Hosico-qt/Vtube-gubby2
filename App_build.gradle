@@ -1,6 +1,4 @@
-plugins {
-    id 'com.android.application'
-}
+plugins { id 'com.android.application' }
 android {
     namespace 'com.mouth.app2'
     compileSdk 34
@@ -16,9 +14,4 @@ android {
         targetCompatibility JavaVersion.VERSION_1_8
     }
 }
-dependencies {
-    implementation 'androidx.webkit:webkit:1.8.0'
-}
-tasks.withType(JavaCompile) {
-    options.encoding = "UTF-8"
-}
+tasks.withType(JavaCompile) { options.encoding = "UTF-8" }
