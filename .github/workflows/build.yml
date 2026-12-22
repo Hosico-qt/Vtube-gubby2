@@ -25,11 +25,14 @@ jobs:
 
       - name: Prepare project
         run: |
-          [ -f "App_build.gradle" ] && mv "App_build.gradle" "app_build.gradle" || true
-          [ -f "Build.gradle" ] && mv "Build.gradle" "build.gradle" || true
-          [ -f "Index.html" ] && mv "Index.html" "index.html" || true
-          [ -f "Settings.gradle" ] && mv "Settings.gradle" "settings.gradle" || true
-          [ -f "Gradle.properties" ] && mv "Gradle.properties" "gradle.properties" || true
+          find . -maxdepth 1 -iname "mainactivity.java" -exec mv {} MainActivity.java \;
+          find . -maxdepth 1 -iname "overlayservice.java" -exec mv {} OverlayService.java \;
+          find . -maxdepth 1 -iname "index.html" -exec mv {} index.html \;
+          find . -maxdepth 1 -iname "androidmanifest.xml" -exec mv {} AndroidManifest.xml \;
+          find . -maxdepth 1 -iname "app_build.gradle" -exec mv {} app_build.gradle \;
+          find . -maxdepth 1 -iname "build.gradle" -exec mv {} build.gradle \;
+          find . -maxdepth 1 -iname "settings.gradle" -exec mv {} settings.gradle \;
+          find . -maxdepth 1 -iname "gradle.properties" -exec mv {} gradle.properties \;
 
           mkdir -p app/src/main/java/com/mouth/app2 app/src/main/assets app/src/main/res/drawable
           cp app_build.gradle app/build.gradle
