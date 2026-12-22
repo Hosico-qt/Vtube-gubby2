@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Vtube gubby</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;font-family:system-ui,sans-serif;background:#f4f4f9;color:#222;overflow:hidden;user-select:none}
+body{display:flex;flex-direction:column;align-items:center;padding:12px}
+body.clean{background:transparent;padding:0;justify-content:center;align-items:center}
+body.clean .controls,body.clean .badge{display:none!important}
+body.clean .stage-wrapper{width:100vw;height:100vh;max-width:none;max-height:none;border-radius:0;border:none;box-shadow:none;background:transparent}
+.stage-wrapper{position:relative;width:320px;height:320px;max-width:92vw;max-height:92vw;background:#fff;border-radius:32px;box-shadow:0 6px 24px rgba(0,0,0,.08);overflow:hidden;border:2px solid #e5e7eb}
+.frame{position:absolute;inset:0;opacity:0;pointer-events:none;display:flex;align-items:center;justify-content:center;font-size:64px;color:#ddd}
+.frame.active{opacity:1}
+.frame img{width:100%;height:100%;object-fit:contain;display:block}
+.badge{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.7);color:#fff;font-size:12px;padding:4px 10px;border-radius:999px;pointer-events:none;z-index:10}
+.controls{margin-top:10px;background:#fff;padding:14px;border-radius:28px;box-shadow:0 4px 14px rgba(0,0,0,.05);width:340px;max-width:92vw;max-height:48vh;overflow-y:auto}
+.row{margin-bottom:8px;display:flex;flex-direction:column;gap:3px}
+label{font-size:13px;font-weight:600;display:flex;justify-content:space-between;color:#444}
+input[type="range"]{width:100%;accent-color:#4f46e5}
+.meter{height:8px;background:#e5e7eb;border-radius:5px;overflow:hidden}
+.mf{height:100%;width:0%;background:#10b981}
+.buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+button{padding:12px 6px;border:none;border-radius:18px;background:#4f46e5;color:#fff;font-weight:600;font-size:13px;cursor:pointer;min-height:42px}
+button.sec{background:#e0e7ff;color:#3730a3}
+button.green{background:#059669}
+button.full{grid-column:1/-1}
+</style>
+</head>
+<body>
+<div class="stage-wrapper" id="stage">
+  <div class="badge" id="stateBadge">1: Глаза открыты, рот закрыт</div>
+  <div id="f1" class="frame active"></div>
+  <div id="f2" class="frame"></div>
+  <div id="f3" class="frame"></div>
+  <div id="f4" class="frame"></div>
+</div>
+
+<div class="controls">
+  <div class="row">
+    <label><span>Порог громкости (рот)</span><span id="threshVal">0.02</span></label>
+    <input type="range" id="threshold" min="0.005" max="0.2" step="0.005" value="0.02">
+  </div>
+  <div class="row">
+    <label>Уровень: <span id="rmsVal">0.000</span></label>
+    <div class="meter"><div id="meterFill" class="mf"></div></div>
+  </div>
+  <div class="row">
+    <label><span>Интервал моргания (сек)</span><span id="blinkRangeVal">2.5 – 5.0</span></label>
+    <input type="range" id="blinkMin" min="0.8" max="6" step="0.1" value="2.5">
+    <input type="range" id="blinkMax" min="1.5" max="10" step="0.1" value="5">
+  </div>
+  <div class="row">
+    <label><span>Длительность моргания (мс)</span><span id="blinkDurVal">120</span></label>
+    <input type="range" id="blinkDur" min="50" max="350" step="10" value="120">
+  </div>
+  <div class="buttons">
+    <button id="startOverlayBtn" class="green full" type="button">🚀 Запустить окно Vtube gubby</button>
+    <button id="stopOverlayBtn" class="sec full" type="button">⏹ Остановить окно</button>
+    <button id="testBlinkBtn" class="sec" type="button">😑 Моргнуть</button>
+    <button id="testOpenBtn" class="sec" type="button">💬 Тест рта</button>
+    <button id="cleanBtn" class="sec" type="button">🚀 Только лицо</button>
+  </div>
+</div>
+
+<script>
+const frames=['f1','f2','f3','f4'].map(id=>document.getElementById(id));
+const names=['1: Глаза открыты, рот закрыт','2: Глаза открыты, рот открыт','3: Глаза закрыты, рот закрыт','4: Глаза закрыты, рот открыт'];
+const imgs=[null,null,null,null];
+const exts=['jpg','jpeg','png','webp','JPG','JPEG','PNG'];
+frames.forEach((el,i)=>{
+  const n=i+1;let k=0;const im=new Image();
+  im.style.width='100%';im.style.height='100%';im.style.objectFit='contain';
+  im.onload=()=>{imgs[i]=im;};
+  im.onerror=()=>{k++;if(k<exts.length)im.src=n+'.'+exts[k];else el.textContent=n;};
+  im.src=n+'.'+exts[k];
+  el.appendChild(im);
+});
+const th=document.getElementById('threshold'),thV=document.getElementById('threshVal');
+const bMin=document.getElementById('blinkMin'),bMax=document.getElementById('blinkMax'),bDur=document.getElementById('blinkDur');
+const bR=document.getElementById('blinkRangeVal'),bDV=document.getElementById('blinkDurVal');
+
+window.updateLabels=function(){
+  thV.textContent=parseFloat(th.value).toFixed(3);
+  bDV.textContent=bDur.value;
+  let mn=parseFloat(bMin.value),mx=parseFloat(bMax.value);
+  if(mn>=mx){mx=mn+0.5;bMax.value=mx;}
+  bR.textContent=mn.toFixed(1)+' – '+mx.toFixed(1);
+};
+[th,bMin,bMax,bDur].forEach(e=>e.addEventListener('input',updateLabels));
+updateLabels();
+
+let latestRms=0,audioActive=false,smoothed=0,isMouth=false,hold=0;
+let isBlink=false,blinkEnd=0,nextBlink=performance.now()+1500;
+let cur=-1,forceMouth=null;
+
+function setFrame(idx){
+  if(cur===idx)return;
+  cur=idx;
+  frames.forEach((e,i)=>e.classList.toggle('active',i===idx));
+  document.getElementById('stateBadge').textContent=names[idx];
+}
+function tick(now){
+  if(!isBlink&&now>=nextBlink){isBlink=true;blinkEnd=now+parseFloat(bDur.value);}
+  else if(isBlink&&now>=blinkEnd){
+    isBlink=false;
+    const mn=parseFloat(bMin.value)*1000,mx=parseFloat(bMax.value)*1000;
+    nextBlink=now+mn+Math.random()*(mx-mn);
+  }
+  if(forceMouth!==null){isMouth=forceMouth;}
+  else if(audioActive){
+    const r=latestRms;
+    if(r>smoothed)smoothed=smoothed*0.35+r*0.65;else smoothed=smoothed*0.82+r*0.18;
+    const t=parseFloat(th.value);
+    document.getElementById('rmsVal').textContent=smoothed.toFixed(3);
+    const mf=document.getElementById('meterFill');
+    mf.style.width=Math.min(100,(smoothed/0.25)*100)+'%';
+    mf.style.background=smoothed>t?'#ef4444':'#10b981';
+    if(smoothed>t){isMouth=true;hold=now+90;}else if(now>hold){isMouth=false;}
+  }
+  setFrame(!isBlink?(isMouth?1:0):(isMouth?3:2));
+}
+function raf(n){tick(n);requestAnimationFrame(raf);}
+setInterval(()=>tick(performance.now()),120);
+requestAnimationFrame(raf);
+
+window.setNativeLevel=function(r){
+  latestRms=r;
+  audioActive=true;
+  forceMouth=null;
+};
+
+document.getElementById('testBlinkBtn').onclick=()=>{isBlink=true;blinkEnd=performance.now()+160;};
+document.getElementById('testOpenBtn').onclick=()=>{forceMouth=forceMouth===true?false:true;};
+document.getElementById('cleanBtn').onclick=()=>{document.body.classList.add('clean');};
+
+let taps=0,tt=null;
+document.getElementById('stage').onclick=()=>{
+  if(!document.body.classList.contains('clean'))return;
+  taps++;clearTimeout(tt);tt=setTimeout(()=>taps=0,800);
+  if(taps>=3){taps=0;document.body.classList.remove('clean');}
+};
+
+document.getElementById('startOverlayBtn').onclick=()=>{
+  const s=[th.value,bMin.value,bMax.value,bDur.value].join(',');
+  if(window.Android&&window.Android.startOverlay)window.Android.startOverlay(s);
+  else document.body.classList.add('clean');
+};
+document.getElementById('stopOverlayBtn').onclick=()=>{
+  if(window.Android&&window.Android.stopOverlay)window.Android.stopOverlay();
+};
+</script>
+</body>
+</html>
